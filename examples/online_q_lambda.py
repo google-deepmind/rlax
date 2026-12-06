@@ -26,7 +26,8 @@ import jax.numpy as jnp
 import numpy as np
 import optax
 import rlax
-from rlax.examples import experiment
+
+from examples import experiment
 
 ActorOutput = collections.namedtuple("ActorOutput", ["actions", "q_values"])
 

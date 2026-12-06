@@ -30,7 +30,9 @@ In order to run the `examples/` you will also need to clone the repo and
 install the additional requirements:
 [optax](https://github.com/deepmind/optax),
 [haiku](https://github.com/deepmind/haiku), and
-[bsuite](https://github.com/deepmind/bsuite).
+[bsuite](https://github.com/deepmind/bsuite) (0.3.6 or later).
+
+From the repository root, run `python -m examples.online_q_learning`.
 
 ## Content
 

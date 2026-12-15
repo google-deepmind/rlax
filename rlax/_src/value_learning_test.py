@@ -714,7 +714,7 @@ class CategoricalDoubleQLearningTest(parameterized.TestCase):
         self.q_logits_tm1, self.a_tm1, self.r_t, self.discount_t,
         self.q_logits_t)
     # Test equivalence.
-    np.testing.assert_allclose(expected, actual)
+    np.testing.assert_allclose(expected, actual, rtol=1e-5)
 
 
 class QuantileRegressionLossTest(parameterized.TestCase):

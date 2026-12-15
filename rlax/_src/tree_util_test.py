@@ -89,6 +89,19 @@ class TreeUtilTest(absltest.TestCase):
         np.testing.assert_allclose(res_t['t4'][0], 4)
         np.testing.assert_allclose(res_t['t4'][1], i)
 
+  def test_tree_split_leaves_empty_axis(self):
+    for keepdim in (False, True):
+      tree = {'x': np.empty((2, 0)), 'y': np.empty((3, 0))}
+      self.assertEqual(
+          tree_util.tree_split_leaves(tree, axis=-1, keepdim=keepdim), ())
+      self.assertEqual(tree_util.tree_split_leaves(np.empty((0, 2))), ())
+
+  def test_tree_split_leaves_empty_batch_other_axis(self):
+    parts = tree_util.tree_split_leaves(np.empty((0, 2)), axis=1)
+    self.assertLen(parts, 2)
+    for part in parts:
+      self.assertEqual(part.shape, (0,))
+
   def test_tree_fn(self):
     def add(x, y):
       return x + y

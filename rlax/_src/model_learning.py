@@ -44,6 +44,9 @@ def extract_subsequences(
     A batch of subsequences, with
     `trajectories[start_indices[i, j]:start_indices[i, j] + n]` for each start
     index. Output shape is: `[subsequence_len, B, num_start_indices, ...]`.
+
+  Raises:
+    ValueError: If the batch sizes of trajectories and start_indices differ.
   """
   if max_valid_start_idx is not None:
     min_len = max_valid_start_idx + subsequence_len
@@ -53,6 +56,10 @@ def extract_subsequences(
           f'Expected len >= {min_len}, but trajectories length is: {traj_len}.')
 
   batch_size = start_indices.shape[0]
+  if batch_size != trajectories.shape[1]:
+    raise ValueError(
+        'Expected one row of start_indices per trajectory, but got '
+        f'{batch_size} rows for batch size {trajectories.shape[1]}.')
   batch_range = jnp.arange(batch_size)
   num_subs = start_indices.shape[1]
   idx_arr = jnp.arange(subsequence_len)[:, None, None] * jnp.ones(

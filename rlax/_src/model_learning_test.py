@@ -49,6 +49,13 @@ class ModelLearningTest(absltest.TestCase):
     # Test output.
     np.testing.assert_allclose(output, expected_output)
 
+  def test_extract_subsequences_mismatched_batch(self):
+    for batch_size in (1, 3):
+      with self.subTest(batch_size=batch_size):
+        starts = jnp.zeros((batch_size, 1), dtype=jnp.int32)
+        with self.assertRaisesRegex(ValueError, 'batch size'):
+          model_learning.extract_subsequences(self.trajectories, starts)
+
   def test_extract_subsequences_with_validation_bounds(self):
     with self.assertRaisesRegex(AssertionError, 'Expected len >='):
       model_learning.extract_subsequences(

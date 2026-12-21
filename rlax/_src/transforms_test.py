@@ -172,6 +172,28 @@ class TransformsTest(parameterized.TestCase):
 
     np.testing.assert_almost_equal(value, restored, decimal=5)
 
+  def test_transform_to_2hot_nonlinear_lower_bound_gradient(self):
+    bins = jnp.array([0.0, 1.0, 10.0, 100.0])
+    scalars = jnp.array([-5.0, 0.0, 0.5, 10.0, 150.0])
+    expected = np.array([
+        [1.0, 0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0, 0.0],
+        [0.5, 0.5, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0],
+    ])
+    probs = transforms.transform_to_2hot_nonlinear(scalars, bins)
+    np.testing.assert_allclose(probs, expected, atol=1e-6)
+
+    # At scalar == bins[0], upper_index must clamp to 1 so lower_value is
+    # bins[0] rather than wrapping around to bins[-1]. The gradient w.r.t.
+    # scalar should use the first interval width (bins[1] - bins[0] = 1.0),
+    # scaled by jnp.clip's boundary subgradient of 0.5.
+    grad_p0 = jax.grad(
+        lambda x: transforms.transform_to_2hot_nonlinear(x, bins)[0, 0]
+    )(jnp.array([0.0]))
+    np.testing.assert_allclose(grad_p0, np.array([-0.5]), atol=1e-5)
+
 
 if __name__ == '__main__':
   jax.config.update('jax_numpy_rank_promotion', 'raise')

@@ -127,6 +127,9 @@ def transform_to_2hot_nonlinear(scalar: Array, bins: Array) -> Array:
   num_bins = len(bins)  # pyrefly: ignore[bad-argument-type]
   scalar = jnp.clip(scalar, min_value, max_value)
   upper_index = jnp.argmax(scalar[..., None] <= bins.reshape(1, -1), axis=-1)
+  # Clamp so scalar == bins[0] uses [bins[0], bins[1]] instead of wrapping
+  # lower_index to -1 (bins[-1]).
+  upper_index = jnp.maximum(upper_index, 1)
   upper_value = bins[upper_index]  # pyrefly: ignore[bad-index]
   lower_value = bins[upper_index - 1]  # pyrefly: ignore[bad-index]
   p_lower = (upper_value - scalar) / (upper_value - lower_value)

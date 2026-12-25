@@ -18,7 +18,6 @@ from typing import Optional, Sequence, Union
 import chex
 import jax
 import jax.numpy as jnp
-import numpy as np
 Array = chex.Array
 Numeric = chex.Numeric
 
@@ -64,9 +63,9 @@ def one_hot(indices, num_classes, dtype=jnp.float32):
 
 def lhs_broadcast(source, target):
   """Ensures that source is compatible with target for broadcasting."""
-  same_shape = np.array(source.shape) == np.array(target.shape[:source.ndim])
-  ones = np.array(source.shape) == np.ones((source.ndim,))
-  if np.all(same_shape + ones):
+  if source.ndim <= target.ndim and all(
+      src == dst or src == 1 for src, dst in zip(source.shape, target.shape)
+  ):
     broadcast_shape = source.shape + (1,) * (target.ndim - source.ndim)
     return jnp.reshape(source, broadcast_shape)
   raise ValueError(

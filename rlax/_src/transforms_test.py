@@ -122,6 +122,31 @@ class TransformsTest(parameterized.TestCase):
     # Test inverse.
     np.testing.assert_allclose(square(sqrt(self.xs)), self.xs, atol=1e-3)
 
+  @parameterized.product(
+      dtype=[jnp.float16, jnp.bfloat16, jnp.float32], use_jit=[False, True])
+  def test_power_preserves_small_magnitudes(self, dtype, use_jit):
+    power = jax.jit(transforms.power) if use_jit else transforms.power
+    x = jnp.array([-1e-4, 1e-4, -1e-8, 1e-8], dtype=dtype)
+    identity = power(x, 1.)
+    roundtrip = power(power(x, 0.5), 2.)
+    np.testing.assert_allclose(identity, x, rtol=0.01, atol=0)
+    np.testing.assert_allclose(roundtrip, x, rtol=0.02, atol=0)
+
+  @parameterized.product(
+      dtype=[jnp.float16, jnp.bfloat16, jnp.float32], use_jit=[False, True])
+  def test_power_identity_preserves_largest_finite_value(self, dtype, use_jit):
+    power = jax.jit(transforms.power) if use_jit else transforms.power
+    largest = jnp.finfo(dtype).max
+    x = jnp.array([-largest, largest], dtype=dtype)
+    np.testing.assert_array_equal(power(x, 1.), x)
+
+  @parameterized.parameters(0.5, 1., 2.)
+  def test_power_gradients(self, p):
+    x = jnp.array([-100., -1., -1e-8, 1e-8, 1., 100.])
+    grad = jax.jit(jax.vmap(jax.grad(transforms.power), in_axes=(0, None)))
+    expected = (1 + np.abs(x) / np.sqrt(p)) ** (p - 1)
+    np.testing.assert_allclose(grad(x, p), expected, rtol=1e-5)
+
   @chex.all_variants()
   def test_hyperbolic_sin_transform_scalar(self):
     sinh = self.variant(transforms.hyperbolic_sin)  # pyrefly: ignore[missing-attribute]

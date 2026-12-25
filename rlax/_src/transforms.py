@@ -83,10 +83,19 @@ def signed_parabolic(x: Array, eps: float = 1e-3) -> Array:
 
 
 def power(x: Array, p: float) -> Array:
-  """Power transform; `power_tx(_, 1/p)` is the inverse of `power_tx(_, p)`."""
+  """Power transform; `power_tx(_, 1/p)` is the inverse of `power_tx(_, p)`.
+
+  Use log1p/expm1 for small exponents to avoid subtractive cancellation,
+  and direct exponentiation elsewhere to retain the finite range.
+  """
   chex.assert_type(x, float)
   q = jnp.sqrt(p)
-  return jnp.sign(x) * (jnp.power(jnp.abs(x) / q + 1., p) - 1) / q
+  scaled = jnp.abs(x) / q
+  exponent = p * jnp.log1p(scaled)
+  small = exponent <= 0.5
+  small_result = jnp.expm1(jnp.where(small, exponent, 0.))
+  large_result = jnp.power(jnp.where(small, 1., scaled + 1.), p) - 1
+  return jnp.sign(x) * jnp.where(small, small_result, large_result) / q
 
 
 def transform_to_2hot(

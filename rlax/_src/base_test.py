@@ -79,6 +79,15 @@ class ReplaceTest(parameterized.TestCase):
     # Test output.
     np.testing.assert_allclose(output, expected_output)
 
+  @parameterized.parameters(False, True)
+  def test_replace_masked_rejects_column_mask_for_vector(self, use_jit):
+    replace = jax.jit(base.replace_masked) if use_jit else base.replace_masked
+    data = jnp.array([10, 20, 30])
+    mask = jnp.array([[1], [0], [1]])
+    with self.assertRaisesRegex(ValueError, 'source shape'):
+      replace(data, None, mask)
+    np.testing.assert_array_equal(replace(data, None, mask[:, 0]), [0, 20, 0])
+
   def test_replace_masked_zeros(self):
     output = base.replace_masked(self.data, None, self.mask)
     expected_output = jnp.array([

@@ -86,7 +86,13 @@ def power(x: Array, p: float) -> Array:
   """Power transform; `power_tx(_, 1/p)` is the inverse of `power_tx(_, p)`."""
   chex.assert_type(x, float)
   q = jnp.sqrt(p)
-  return jnp.sign(x) * (jnp.power(jnp.abs(x) / q + 1., p) - 1) / q
+  scaled = jnp.abs(x) / q
+  # Avoid cancellation near zero. Bound the inactive expm1 branch so it
+  # cannot overflow and introduce NaNs in reverse-mode differentiation.
+  small = scaled < 1.
+  near_zero = jnp.expm1(p * jnp.log1p(jnp.where(small, scaled, 0.)))
+  magnitude = jnp.where(small, near_zero, jnp.power(1. + scaled, p) - 1.)
+  return jnp.sign(x) * magnitude / q
 
 
 def transform_to_2hot(

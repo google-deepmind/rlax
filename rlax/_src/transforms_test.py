@@ -122,6 +122,20 @@ class TransformsTest(parameterized.TestCase):
     # Test inverse.
     np.testing.assert_allclose(square(sqrt(self.xs)), self.xs, atol=1e-3)
 
+  @parameterized.parameters((jnp.float16, 1e-4), (jnp.float32, 1e-8))
+  def test_signed_power_near_zero(self, dtype, small):
+    x = jnp.array([-small, 0., small], dtype=dtype)
+    for power in (transforms.power, jax.jit(transforms.power)):
+      np.testing.assert_allclose(power(x, 1.), x, rtol=2e-3)
+      restored = power(power(x, 0.5), 2.)
+      np.testing.assert_allclose(restored, x, rtol=2e-3)
+      self.assertEqual(restored.dtype, x.dtype)
+
+  def test_signed_power_largest_half(self):
+    x = jnp.array(jnp.finfo(jnp.float16).max, dtype=jnp.float16)
+    np.testing.assert_array_equal(transforms.power(x, 1.), x)
+    self.assertTrue(jnp.isfinite(jax.grad(transforms.power)(x, 1.)))
+
   @chex.all_variants()
   def test_hyperbolic_sin_transform_scalar(self):
     sinh = self.variant(transforms.hyperbolic_sin)  # pyrefly: ignore[missing-attribute]

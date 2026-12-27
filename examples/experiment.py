@@ -27,14 +27,15 @@ def run_loop(
   rng = hk.PRNGSequence(jax.random.PRNGKey(seed))
   params = agent.initial_params(next(rng))
   learner_state = agent.initial_learner_state(params)
+  # The DQN exploration schedule counts training frames across episodes.
+  actor_state = agent.initial_actor_state()
 
   print(f"Training agent for {train_episodes} episodes")
   for episode in range(train_episodes):
 
-    # Prepare agent, environment and accumulator for a new episode.
+    # Prepare environment and accumulator for a new episode.
     timestep = environment.reset()
     accumulator.push(timestep, None)
-    actor_state = agent.initial_actor_state()
 
     while not timestep.last():
 
@@ -59,11 +60,11 @@ def run_loop(
       returns = 0.
       for _ in range(eval_episodes):
         timestep = environment.reset()
-        actor_state = agent.initial_actor_state()
+        eval_state = agent.initial_actor_state()
 
         while not timestep.last():
-          actor_output, actor_state = agent.actor_step(
-              params, timestep, actor_state, next(rng), evaluation=True)
+          actor_output, eval_state = agent.actor_step(
+              params, timestep, eval_state, next(rng), evaluation=True)
           timestep = environment.step(int(actor_output.actions))
           returns += timestep.reward
 

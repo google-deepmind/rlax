@@ -83,6 +83,16 @@ class PolicyGradientLossTest(parameterized.TestCase):
                                   self.weights)
     np.testing.assert_allclose(self.expected, actual, atol=1e-4)
 
+  @chex.all_variants()
+  def test_zero_weight_for_masked_action(self):
+    logits = jnp.array([[0., 0.], [-jnp.inf, 0.]])
+    loss_and_grad = self.variant(jax.value_and_grad(
+        policy_gradients.policy_gradient_loss))
+    loss, grad = loss_and_grad(logits, jnp.array([0, 0]), jnp.ones(2),
+                               jnp.array([1., 0.]))
+    np.testing.assert_allclose(loss, np.log(2.) / 2., rtol=1e-6)
+    np.testing.assert_allclose(grad, [[-0.25, 0.25], [0., 0.]])
+
 
 class EntropyLossTest(parameterized.TestCase):
 

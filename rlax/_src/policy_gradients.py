@@ -114,6 +114,8 @@ def policy_gradient_loss(
 
   log_pi_a_t = distributions.softmax().logprob(a_t, logits_t)
   adv_t = jax.lax.select(use_stop_gradient, jax.lax.stop_gradient(adv_t), adv_t)
+  # A padded action can have zero probability under the policy's action mask.
+  log_pi_a_t = jnp.where((w_t == 0) & jnp.isneginf(log_pi_a_t), 0., log_pi_a_t)
   loss_per_timestep = -log_pi_a_t * adv_t
   return jnp.mean(loss_per_timestep * w_t)
 

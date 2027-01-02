@@ -39,6 +39,8 @@ class OneHotTest(parameterized.TestCase):
 class BroadcastTest(parameterized.TestCase):
 
   @parameterized.parameters(
+      ([], [2, 3], [1, 1]),
+      ([0], [0, 3], [0, 1]),
       ([1], [1, 2, 3], [1, 1, 1]),
       ([1, 2, 1], [1, 2, 3], [1, 2, 1]),
       ([2, 1, 2], [2, 2, 2, 3], [2, 1, 2, 1]),
@@ -51,6 +53,18 @@ class BroadcastTest(parameterized.TestCase):
     expected_result = jnp.ones(shape=expected_result_shape, dtype=jnp.float32)
     result = base.lhs_broadcast(source, target)
     np.testing.assert_array_almost_equal(result, expected_result)
+
+  @parameterized.parameters(
+      ((3, 1), (3,)),
+      ((1, 1), ()),
+      ((1, 1, 1), (1, 1)),
+      ((1, 1, 1), (2, 3)),
+  )
+  def test_lhs_broadcast_rejects_higher_rank(self, source_shape, target_shape):
+    source = jnp.ones(source_shape)
+    target = jnp.ones(target_shape)
+    with self.assertRaisesRegex(ValueError, 'source shape'):
+      base.lhs_broadcast(source, target)
 
   def test_lhs_broadcast_raises(self):
     source = jnp.ones(shape=(1, 2), dtype=jnp.float32)
@@ -78,6 +92,34 @@ class ReplaceTest(parameterized.TestCase):
     ])
     # Test output.
     np.testing.assert_allclose(output, expected_output)
+
+  @parameterized.parameters(False, True)
+  def test_replace_masked_rejects_higher_rank_mask(self, compiled):
+    replace_masked = (
+        jax.jit(base.replace_masked) if compiled else base.replace_masked
+    )
+    data = jnp.array([10, 20, 30])
+    mask = jnp.array([[1], [0], [1]])
+
+    with self.assertRaisesRegex(ValueError, 'source shape'):
+      replace_masked(data, None, mask)
+
+    np.testing.assert_array_equal(
+        replace_masked(data, None, mask[:, 0]), jnp.array([0, 20, 0])
+    )
+
+  def test_replace_masked_rejects_higher_rank_mask_vmap(self):
+    replace_masked = jax.vmap(base.replace_masked, in_axes=(0, None, 0))
+    data = jnp.array([[10, 20, 30], [40, 50, 60]])
+    mask = jnp.array([[[1], [0], [1]], [[0], [1], [0]]])
+
+    with self.assertRaisesRegex(ValueError, 'source shape'):
+      replace_masked(data, None, mask)
+
+    np.testing.assert_array_equal(
+        replace_masked(data, None, mask[..., 0]),
+        jnp.array([[0, 20, 0], [40, 0, 60]]),
+    )
 
   def test_replace_masked_zeros(self):
     output = base.replace_masked(self.data, None, self.mask)
